@@ -63,7 +63,7 @@
       return M.out;
     };
 
-    // play(name, { db, rate, at }) -> true if it started
+    // play(name, { db, rate, at, lp }) -> true if it started
     const play = (name, o) => {
       if (M.state === 'idle') M.load();
       const b = M.buf[name];
@@ -74,7 +74,11 @@
         s.buffer = b;
         if (O.rate) s.playbackRate.value = O.rate;
         g.gain.value = dB(O.db || 0);
-        s.connect(g); g.connect(out());
+        if (O.lp) {                       // a soft top: takes the gunshot edge off a crack without thinning its body
+          const f = A.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = O.lp; f.Q.value = 0.5;
+          s.connect(f); f.connect(g);
+        } else s.connect(g);
+        g.connect(out());
         s.start(O.at == null ? A.ctx.currentTime : O.at);
         M.played.push(name); if (M.played.length > 40) M.played.shift();
         return true;
@@ -98,7 +102,8 @@
       const semi = [0, 2, 3, 5, 7, 8, 10, 12][Math.min(7, Math.max(0, i))];
       return play('help_cell', { rate: Math.pow(2, semi / 12) });
     };
-    A.seam = (step) => play('seam_s' + nearest(step | 0));
+    // owner, 2026-12-19: the crack is the right sound but too loud, "like a shotgun": 6 dB down and its top rolled off
+    A.seam = (step) => play('seam_s' + nearest(step | 0), { db: root.MomentAudio.seamDb, lp: root.MomentAudio.seamLp });
     A.seamImplode = (step) => play('seam_implode_s' + nearest(step | 0), { db: -2 });
     A.symLand = (sym) => {
       const k = SYM[sym];
@@ -123,5 +128,5 @@
     return A;
   }
 
-  root.MomentAudio = { install, trimDb: -8, version: 1 };
+  root.MomentAudio = { install, trimDb: -8, seamDb: -6, seamLp: 3400, version: 1 };
 })(typeof window !== 'undefined' ? window : this);

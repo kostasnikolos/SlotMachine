@@ -34,6 +34,8 @@ class SimulationReport:
     sediment_cells: int = 0
     sediment_share: float = 0.0          # % of generated cells that were DEAD_SEDIMENT
     sediment_share_by_level: Optional[Dict[str, float]] = None
+    cells_by_level: Optional[Dict[str, int]] = None          # raw counts, so several runs can be pooled exactly
+    sediment_by_level: Optional[Dict[str, int]] = None
     avg_free_spins: float = 0.0          # average free spins consumed per round
     std_dev_multiplier: float = 0.0      # volatility: std dev of per-round multiplier
     seed: Optional[int] = None
@@ -176,6 +178,8 @@ class MonteCarloSimulator:
             sediment_cells=sediment_total,
             sediment_share=round(sediment_total / cells_total * 100, 2) if cells_total else 0.0,
             sediment_share_by_level=sediment_share_by_level,
+            cells_by_level=dict(cells_by_level),
+            sediment_by_level=dict(sediment_by_level),
             avg_free_spins=round(free_spins_total / num_spins, 3) if num_spins else 0.0,
             std_dev_multiplier=round(variance ** 0.5, 3),
             seed=self.seed,

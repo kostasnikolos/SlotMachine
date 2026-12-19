@@ -72,8 +72,17 @@ def _merge(reports: List[Dict[str, Any]]) -> Dict[str, Any]:
             levels[k] = levels.get(k, 0) + v
         for k, v in r["win_buckets"].items():
             buckets[k] = buckets.get(k, 0) + v
-        for k, v in (r["sediment_share_by_level"] or {}).items():
-            sed_by_level[k] = max(sed_by_level.get(k, 0.0), v)
+    # Per-level sediment share is pooled over the seeds (sum of counts), not the worst single seed: a level a mode barely
+    # visits (the Core from the base game) has a few hundred cells per seed, and the maximum of eight such samples
+    # crosses the 5% ceiling by chance while the table itself has not moved.
+    cells_lv: Dict[str, int] = {}
+    sed_lv: Dict[str, int] = {}
+    for r in reports:
+        for k, v in (r.get("cells_by_level") or {}).items():
+            cells_lv[k] = cells_lv.get(k, 0) + v
+        for k, v in (r.get("sediment_by_level") or {}).items():
+            sed_lv[k] = sed_lv.get(k, 0) + v
+    sed_by_level = {k: round(sed_lv.get(k, 0) / n * 100, 2) for k, n in cells_lv.items() if n}
     per_seed = [r["measured_rtp"] for r in reports]
     if len(per_seed) > 1:
         mean = sum(per_seed) / len(per_seed)

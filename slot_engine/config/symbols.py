@@ -84,18 +84,23 @@ SYMBOL_CATEGORIES: Dict[SymbolType, SymbolCategory] = {
 # and the 2x2 Maelstrom / Leviathan wild multipliers and Hydrothermal Vents compound per column.
 # Low runes pay from 4 reels only (3-of-a-kind = 0.0): this is what keeps the base hit rate below 50%
 # on a 5-row ways grid; a 3-reel low pay pushes it above 75%.
+# 2026-12-19: every value x0.93 when the Lure went in (config/features.py D): its lights multiply wins in every mode,
+# and that share of the return was taken out of the table (docs/math_calibration.md, "The Lure").
+# ...and x0.985 the same day, after 6M-round readings put base and xBet 2-3 points over target (they already were
+# before the Lure: 98.4 / 97.4 on the previous commit); total since the morning x0.916.
+# ...and x0.98 with the Feeding v2 (the Hunger), base and Ultra were ~2 points over: total since the morning x0.898.
 SYMBOL_PAYTABLE: Dict[SymbolType, Dict[int, float]] = {
-    SymbolType.HIGH_LEVIATHAN: {3: 0.0135, 4: 0.0405, 5: 0.135, 6: 0.27},
-    SymbolType.HIGH_SQUID:     {3: 0.0081, 4: 0.0216, 5: 0.0675, 6: 0.135},
-    SymbolType.HIGH_ANGLER:    {3: 0.0054, 4: 0.0135, 5: 0.0405, 6: 0.081},
-    SymbolType.HIGH_VIPER:     {3: 0.00405, 4: 0.0108, 5: 0.027, 6: 0.054},
-    SymbolType.MID_COMPASS:    {3: 0.00216, 4: 0.0054, 5: 0.0135, 6: 0.027},
-    SymbolType.MID_HELMET:     {3: 0.00162, 4: 0.00405, 5: 0.0108, 6: 0.0216},
-    SymbolType.LOW_A:          {3: 0.0, 4: 0.0027, 5: 0.0081, 6: 0.0162},
-    SymbolType.LOW_K:          {3: 0.0, 4: 0.00216, 5: 0.00675, 6: 0.0135},
-    SymbolType.LOW_Q:          {3: 0.0, 4: 0.00162, 5: 0.0054, 6: 0.0108},
-    SymbolType.LOW_J:          {3: 0.0, 4: 0.00135, 5: 0.00405, 6: 0.0081},
-    SymbolType.LOW_10:         {3: 0.0, 4: 0.00108, 5: 0.00324, 6: 0.00675},
+    SymbolType.HIGH_LEVIATHAN: {3: 0.01212, 4: 0.036358, 5: 0.121194, 6: 0.242386},
+    SymbolType.HIGH_SQUID:     {3: 0.007272, 4: 0.019391, 5: 0.060596, 6: 0.121194},
+    SymbolType.HIGH_ANGLER:    {3: 0.004848, 4: 0.01212, 5: 0.036358, 6: 0.072716},
+    SymbolType.HIGH_VIPER:     {3: 0.003636, 4: 0.009695, 5: 0.024238, 6: 0.048478},
+    SymbolType.MID_COMPASS:    {3: 0.001939, 4: 0.004848, 5: 0.01212, 6: 0.024238},
+    SymbolType.MID_HELMET:     {3: 0.001454, 4: 0.003636, 5: 0.009695, 6: 0.019391},
+    SymbolType.LOW_A:          {3: 0.0, 4: 0.002424, 5: 0.007272, 6: 0.014543},
+    SymbolType.LOW_K:          {3: 0.0, 4: 0.001939, 5: 0.00606, 6: 0.01212},
+    SymbolType.LOW_Q:          {3: 0.0, 4: 0.001454, 5: 0.004848, 6: 0.009695},
+    SymbolType.LOW_J:          {3: 0.0, 4: 0.001212, 5: 0.003636, 6: 0.007272},
+    SymbolType.LOW_10:         {3: 0.0, 4: 0.000969, 5: 0.002909, 6: 0.00606},
 }
 
 

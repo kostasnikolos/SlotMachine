@@ -9,6 +9,9 @@
 <script src="audio_dark.js"></script>
 <script src="audio_moments.js"></script>
 <script src="hero.js"></script>
+<script src="cinema.js?v=20261219b"></script>
+<script src="lure.js?v=20261219b"></script>
+<script src="feeding.js?v=20261219e"></script>
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#dc-root{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}</style>
 <script>
 // The artboard is a fixed stage: 1920x1080 in landscape, 1080x1920 in portrait (chosen from the window shape,
@@ -1953,8 +1956,16 @@ class Component extends DCLogic {
     const d = ev.data;
     switch (ev.event_type) {
       case 'FEATURE_ACTIVATED': await this.showFeature(d.type); break;
+      // the Lure (lure.js): lights on the first reels that multiply the wins running through them
+      case 'LURE_DESCENDS': if (window.Lure) { try { await window.Lure.descend(d.marks, d.kept); } catch (e) { console.warn('lure', e); } } break;
+      case 'SPIN_COMPLETE': if (window.Lure) window.Lure.clear(); if (window.Feeding) window.Feeding.end(); break;
+      // the Feeding (feeding.js): the Leviathan on the board for the whole Core bonus
+      case 'MAW_JUMP': if (ctx.mawPlayed === ev) break; if (window.Feeding) { try { await window.Feeding.jump(d); } catch (e) { console.warn('feeding', e); } } break;
+      case 'MAW_EATS_LIGHT': try { if (window.Lure) window.Lure.swallow(d.coords); if (window.Feeding) window.Feeding.eatLight(d); } catch (e) { console.warn('feeding', e); } break;
       case 'GRID_EXPANSION_6X5': await this.expandGrid(); break;
       case 'SPIN_STARTED':
+        if (window.Lure) window.Lure.sync(d.lure_kept || []);   // a paid spin starts dark; free spins keep the lights not yet used
+        if (window.Feeding) window.Feeding.spinStart();
         if (ctx.startLevel == null) ctx.startLevel = d.depth_level;
         this.setVis(d.depth_level);
         this.setState({ level: d.depth_level, meters: d.depth_meters, pts: d.accumulated_points, banked: d.spins_remaining, free: d.is_free_spin,
@@ -1964,13 +1975,21 @@ class Component extends DCLogic {
         this.engOut();
         await this.wait(380);
         break;
-      case 'GRID_DROP':
+      case 'GRID_DROP': {
         this.G = d;
         if (d.cols !== this.state.cols) { this.setState({ cols: d.cols }); await this.wait(150); }
+        // the Feeding: the engine has already put its wilds into this grid. The creature dives first and surfaces on its
+        // new cells as the symbols fall, so the wilds are never seen before the animal that makes them (owner, 2026-12-19)
+        let feedJump = null;
+        if (ctx.next && ctx.next.event_type === 'MAW_JUMP' && window.Feeding) {
+          try { await window.Feeding.dive(); feedJump = window.Feeding.jump(ctx.next.data, { appear: true }); ctx.mawPlayed = ctx.next; } catch (e) { console.warn('feeding', e); }
+        }
         this.engDropGrid(d);
         await this.waitSettled();
+        if (feedJump) { try { await feedJump; } catch (e) { console.warn('feeding', e); } }
         if (this.cycle && this.cycle.phase === 'reels') this.cycle.phase = 'timeline';
         break;
+      }
       case 'VENTS_ERUPTED':
         // the engine rolls vents on dead steps too, where they change nothing: only show them when a win follows
         if (ctx.next && ctx.next.event_type === 'WIN_EVALUATION') { this.showVents(d.active_vents); this.aud.vent(); await this.wait(550); }
@@ -1998,6 +2017,8 @@ class Component extends DCLogic {
           this.levAgitate(1, 1800);
         } else if (ctx.step >= 3) this.levAgitate(1, 1200);
         this.engHit(idx);
+        if (window.Feeding) { try { const wc = []; for (const w of d.wins) for (const rc of w.coords) wc.push(rc); window.Feeding.win(wc, d.maw_multiplier || 1); } catch (e) { console.warn('feeding', e); } }
+        if (d.lure_multiplier > 1 && window.Lure) { try { window.Lure.hit(d.lure_hits, d.lure_multiplier); } catch (e) { console.warn('lure', e); } }
         if (ctx.quiet) { this.flog('win', { celebrate: false, step: ctx.step, total: d.cumulative_payout, stake: this.cycle ? this.cycle.stake : ctx.bet }); this.aud.ui(); }
         else { this.flog('celebrationSound', { voice: 'win' }); this.aud.win(d.step_payout / ctx.bet); this.surge = Math.max(this.surge, 1.1); }
         ctx.deepest = Math.max(ctx.deepest, d.depth_level);
@@ -4168,7 +4189,9 @@ class Component extends DCLogic {
     E.cells.forEach((c, i) => {
       if (!c) return;
       if (set.has(i)) {
-        c.hitT = 0; c.darkT = 1; this.burst(c.x, c.y, 'ring');
+        c.hitT = 0; c.darkT = 1;
+        // no ring on a cell the Leviathan is sitting on (feeding.js): a ring there reads as a frame around the animal
+        if (!(window.Feeding && window.Feeding.covers && window.Feeding.covers(i, this.state.cols))) this.burst(c.x, c.y, 'ring');
         // symbol behaviours (visual only): the Viperfish snaps forward, the Phantom Squid leaves a puff of ink behind it
         if (c.sym === 'HIGH_VIPER') c.snap = 1;
         if (c.sym === 'HIGH_SQUID') for (let j = 0; j < 5; j++) {
@@ -5453,6 +5476,9 @@ void levDeform(vec3 p, vec3 n, out vec3 wp, out vec3 wn) {
     let last = performance.now(), t = 40, pingT = 1.5, radarT = 0, spriteKey = '', spr = null;
     this.levInit();
     if (window.HeroShots) { try { window.HeroShots.install(this); } catch (e) { console.warn('hero', e); } }
+    if (window.Cinema) { try { window.Cinema.install(this); } catch (e) { console.warn('cinema', e); } }
+    if (window.Lure) { try { window.Lure.install(this); } catch (e) { console.warn('lure', e); } }
+    if (window.Feeding) { try { window.Feeding.install(this); } catch (e) { console.warn('feeding', e); } }
     const poly = (ctx, pts) => { ctx.beginPath(); pts.forEach((p, j) => (j ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); };
     const frame = (now) => {
       this.raf = requestAnimationFrame(frame);
@@ -6656,7 +6682,8 @@ void levDeform(vec3 p, vec3 n, out vec3 wp, out vec3 wn) {
       levZ: s.levZ, levOp: s.levOp, levOpT: s.levOpT, heroZ: s.heroZ, ctlOp: s.ctlOp ?? 1, fxZ: s.strike && s.strike.cls === 'hero' ? 8 : s.levZ,
       scanlines: this.props.scanlines ?? true,
       // the Director bar is a debug panel: it only shows with ?director=1 (the capture scripts pass it)
-      director: (this.props.director ?? /[?&]director=1(&|$)/.test(location.search)) && !G.por,
+      // (the artboard's `director` prop defaults to true, so `props.director ?? flag` never reached the flag: the bar showed for everyone)
+      director: /[?&]director=1(&|$)/.test(location.search) && !G.por,
       portrait: G.por, landscape: !G.por, orientCls: G.por ? 'por' : 'land', rootW: G.W, rootH: G.H, margin: G.margin, stripTop: G.stripTop, luRewardsW: G.por ? 900 : 1100,
       dirLevels: D.levels.map((z, n) => ({ n, aria: 'Preview level ' + n, cls: n === s.dirLevel ? 'dbtn on' : 'dbtn', go: () => this.dirGoLevel(n) })),
       onDirLevelUp: () => this.dirLevelUp(),

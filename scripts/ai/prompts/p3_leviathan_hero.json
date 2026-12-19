@@ -29,6 +29,14 @@
       "id": "lev_lunge",
       "aspect": "16:9",
       "prompt": "The WHOLE colossal eldritch deep-sea leviathan seen from the front and slightly above, rushing straight toward the viewer out of the black: head with open jaws in the centre foreground, the long serpentine body coiling away behind it into the dark, rows of cyan photophores along the spine receding with perspective, fins and tendrils trailing. The body fades to pure black at the edges."
+    },
+    {
+      "id": "lev_lure",
+      "aspect": "16:9",
+      "refs": [
+        "slot_engine/static/canvas/assets/hero/lev_eye.png"
+      ],
+      "prompt": "Aspect ratio 16:9, wide landscape image. Match the painting style, palette and lighting of the attached image. The glowing lure of a colossal eldritch deep-sea leviathan hanging down into the frame from above on a long, thin, bony stalk: a translucent bulb the size of a fist in the upper centre of the image, lit from inside with cold cyan light, fine veins and small barbs on its skin, a few hair-thin glowing filaments trailing below it. Far behind it, barely visible in the dark, the faint outline of the creature's open jaws and needle teeth waiting. Everything else fades to pure black; the lower half of the image is pure black."
     }
   ]
 }

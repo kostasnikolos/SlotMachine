@@ -42,6 +42,7 @@ class WaysEvaluator:
         base_bet: float = 1.0,
         column_multipliers: Optional[Dict[int, int]] = None,
         global_multiplier: int = 1,
+        one_per_reel: Optional[Set[CellCoordinate]] = None,
     ) -> EvaluationSummary:
         """Evaluates the grid for all winning ways.
         
@@ -50,6 +51,9 @@ class WaysEvaluator:
             base_bet: The player's base bet amount.
             column_multipliers: Optional dict mapping column index -> Hydrothermal Vent multiplier.
             global_multiplier: Multiplier accumulated during bonus cascades.
+            one_per_reel: Cells of one large wild (the Leviathan at the Core). However many of them stand on a reel,
+                they count as ONE position on that reel: the creature is one wild, not a stack of nine. All of
+                them are still reported as winning cells, so the whole reel of it is spent by the win.
         """
         col_mults = column_multipliers or {}
         wins: List[WinResult] = []
@@ -116,13 +120,19 @@ class WaysEvaluator:
             for c_idx in range(reels_matched):
                 matches = matching_cells_per_col[c_idx]
                 col_vent = col_mults.get(c_idx, 1)
-                ways_count *= len(matches)
-
                 col_path_contribution = 0.0
+                positions = 0
+                block_counted = False
                 for r, c, cell_m in matches:
                     winning_coords_for_symbol.append((r, c))
                     all_winning_coords.add((r, c))
+                    if one_per_reel and (r, c) in one_per_reel:
+                        if block_counted:
+                            continue
+                        block_counted = True
+                    positions += 1
                     col_path_contribution += (cell_m * col_vent)
+                ways_count *= positions
 
                 path_multiplier_sum *= col_path_contribution
 

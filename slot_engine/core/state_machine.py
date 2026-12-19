@@ -2,13 +2,15 @@
 
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 from slot_engine.config.symbols import (
     SymbolType,
     DepthLevel,
     FeatureBuyType,
     DEPTH_METADATA,
     DEPTH_LEVEL_THRESHOLDS,
+    SymbolCategory,
+    SYMBOL_CATEGORIES,
 )
 from slot_engine.config.rtp_profiles import get_active_rtp_profile
 from slot_engine.config import features as FEAT
@@ -50,6 +52,65 @@ class SlotStateMachine:
         self.vents = HydrothermalVents()
         self.creature = LeviathansMaw()
         self.gauge = DepthGauge()
+
+    def _maw_jump(self, grid: GridMatrix, maw: Dict[str, Any]) -> Dict[str, Any]:
+        """One spin of the Feeding (v2): jump, eat what is underneath, level up if it has eaten enough. Mutates maw and grid."""
+        maw["jumps"] = maw.get("jumps", 0) + 1
+        level_now = maw["size"]                         # the level this jump is played at (it may level up after eating)
+        surfacing = maw["size"] >= len(FEAT.FEEDING_SIZES)
+        if surfacing:
+            rows, cols = grid.rows, grid.cols
+            spots = [(0, 0)]
+            base = FEAT.FEEDING_SURFACE_MULT
+        else:
+            rows, cols = FEAT.FEEDING_SIZES[maw["size"]]
+            spots = [(r, c) for r in range(grid.rows - rows + 1) for c in range(FEAT.FEEDING_FIRST_REEL, grid.cols - cols + 1)]
+            base = FEAT.FEEDING_LEVEL_MULT[maw["size"]]
+        maw["mult"] = min(FEAT.FEEDING_MULT_CAP, base + FEAT.FEEDING_MULT_STEP * (maw["jumps"] - 1) + maw.get("bonus", 0))
+        if maw["pos"] in spots and len(spots) > 1:
+            spots.remove(maw["pos"])
+        pos = self.rng.random_choice(spots)
+        maw["pos"] = pos
+        cells = [(pos[0] + dr, pos[1] + dc) for dr in range(rows) for dc in range(cols)]
+        eaten = [c for c in cells if SYMBOL_CATEGORIES.get(grid.get_symbol(*c)) == SymbolCategory.HIGH]
+        for (r, c) in cells:
+            grid.set_symbol(r, c, SymbolType.WILD_MAW)
+        spins_added, grew = 0, False
+        if surfacing:
+            self.gauge.spins_banked = 0                 # the surfacing is the round's last spin
+        else:
+            maw["eaten"] += len(eaten)
+            if eaten and pos not in maw["scars"]:
+                maw["scars"].append(pos)
+            while maw["size"] < len(FEAT.FEEDING_SIZES) and maw["eaten"] >= FEAT.FEEDING_GROW_AT[maw["size"]]:
+                maw["size"] += 1; grew = True
+                if maw["size"] >= len(FEAT.FEEDING_SIZES):
+                    # it will surface on the next spin: make sure there is one, and nothing after it
+                    add = 1 if self.gauge.spins_banked <= 0 else 0
+                else:
+                    add = FEAT.FEEDING_GROW_SPINS
+                spins_added += add
+                self.gauge.spins_banked += add
+        maw["spins"] = maw.get("spins", 0) + spins_added
+        nxt = FEAT.FEEDING_GROW_AT[maw["size"]] if maw["size"] < len(FEAT.FEEDING_GROW_AT) else None
+        next_size = list(FEAT.FEEDING_SIZES[maw["size"]]) if maw["size"] < len(FEAT.FEEDING_SIZES) else [grid.rows, grid.cols]
+        return {
+            "position": list(pos), "size": [rows, cols], "multiplier": maw["mult"], "_cells": cells, "level": level_now, "next_level": maw["size"],
+            "eaten_cells": [list(c) for c in eaten], "eaten_total": maw["eaten"], "next_growth_at": nxt,
+            "prev_growth_at": (FEAT.FEEDING_GROW_AT[maw["size"] - 1] if 0 < maw["size"] <= len(FEAT.FEEDING_GROW_AT) else 0),
+            "grew": grew, "next_size": next_size, "spins_added": spins_added, "surfacing": surfacing,
+            "surfaces_next": (maw["size"] >= len(FEAT.FEEDING_SIZES)) and not surfacing,
+            "spins_remaining": self.gauge.spins_banked, "scars": [list(c) for c in maw["scars"]], "final": False,
+        }
+
+    def _weighted(self, table: Dict[int, int]) -> int:
+        """One key of {value: weight}, through the engine's single RNG."""
+        roll = self.rng.random_float() * sum(table.values())
+        for value, weight in table.items():
+            roll -= weight
+            if roll < 0:
+                return value
+        return next(reversed(table))
 
     def execute_spin(
         self,
@@ -144,6 +205,10 @@ class SlotStateMachine:
         # B. pressure multiplier = the depth gained in this round (1 + PRESSURE_PER_LEVEL per level descended, capped)
         pressure_mult = 1.0
         bite_spins_total = 0
+        lure_marks: Dict[Tuple[int, int], int] = {}
+        # E. the Feeding: the creature's state for the whole Core round (config/features.py)
+        maw: Optional[Dict[str, Any]] = None
+        maw_cells: Set[Tuple[int, int]] = set()
 
         # 2. Main Game Execution Loop (Spins & Cascades)
         while True:
@@ -170,6 +235,8 @@ class SlotStateMachine:
                 "spin_multiplier": current_spin_base_mult,
                 "accumulated_points": self.gauge.accumulated_points,
                 "purged_symbols": [s.value for s in current_meta.get("purged_symbols", [])],
+                "lure_kept": ([{"coord": list(k), "multiplier": v} for k, v in lure_marks.items()]
+                              if (FEAT.LURE_KEEP_IN_FREE_SPINS and is_free_spin) else []),
             })
 
             # Check if entering Ultra Mode (Grid Expansion to 6x5)
@@ -187,7 +254,62 @@ class SlotStateMachine:
             # Populate initial grid for this spin (Pearls only spawn at Level 3+ or in Bonus mode)
             is_bonus_phase = is_bonus or (self.gauge.current_level >= DepthLevel.LEVEL_3_ABYSS)
             grid.populate(self.rng, self.gauge.current_level, is_bonus=is_bonus_phase)
+            feeding = (FEAT.FEEDING_ENABLED and is_free_spin and self.gauge.current_level == DepthLevel.LEVEL_5_CORE)
+            maw_cells = set()
+            scar_cells: Set[Tuple[int, int]] = set()
+            maw_event: Optional[Dict[str, Any]] = None
+            maw_surfacing = False
+            if feeding:
+                if maw is None:
+                    maw = {"pos": None, "size": 0, "mult": 0, "eaten": 0, "scars": [], "spins": 0, "jumps": 0, "bonus": 0}
+                maw_event = self._maw_jump(grid, maw)
+                maw_surfacing = maw_event["surfacing"]
+                maw_cells = set(maw_event["_cells"])
+                self.gauge.pending_lifeline = False          # at the Core the creature is already on the board
+                if self.gauge.spins_banked <= 0 and maw["scars"]:
+                    # the last spin: every scar it left opens
+                    opened = []
+                    for coord in (maw["scars"][-FEAT.FEEDING_FINALE_SCARS:] if FEAT.FEEDING_FINALE_SCARS > 0 else []):
+                        if coord not in maw_cells and coord[0] < grid.rows and coord[1] < grid.cols:
+                            grid.set_symbol(coord[0], coord[1], SymbolType.WILD_MAW)
+                            scar_cells.add(coord); opened.append(list(coord))
+                    maw_event["final"] = True
+                    maw_event["scars_opened"] = opened
             emit("GRID_DROP", grid.to_dict())
+            if maw_event:
+                maw_event.pop("_cells")
+                maw_event["cells"] = sorted(list(c) for c in maw_cells)
+                maw_cells |= scar_cells                      # scars hold their place like the body
+                emit("MAW_JUMP", maw_event)
+
+            # D. the Lure: lights on the first reels that multiply the wins running through them (config/features.py)
+            # Lights that were not used are kept from one FREE spin to the next (the reference review: "nothing earned is
+            # lost"); a paid spin always starts dark. A new light on a lit cell adds to it.
+            if not (FEAT.LURE_KEEP_IN_FREE_SPINS and is_free_spin):
+                lure_marks = {}
+            lure_marks = {k: v for k, v in lure_marks.items() if k[0] < grid.rows and k[1] < grid.cols}
+            new_marks: Dict[Tuple[int, int], int] = {}
+            # bought bonuses get the deep chances; free spins won in the base game keep the paid-spin chance (the 12M-round
+            # reading showed the free-spin chance leaking into the base game's return through its descents)
+            lure_chance = (FEAT.LURE_CHANCE_CORE if (is_bonus and self.gauge.current_level == DepthLevel.LEVEL_5_CORE)
+                           else FEAT.LURE_CHANCE_FREE if (is_bonus and is_free_spin)
+                           else FEAT.LURE_CHANCE_BASE_FREE if is_free_spin else FEAT.LURE_CHANCE_BASE)
+            if FEAT.LURE_ENABLED and self.rng.random_float() < lure_chance:
+                cells = [(r, c) for r in range(grid.rows) for c in range(min(FEAT.LURE_REELS, grid.cols))]
+                count = self._weighted(FEAT.LURE_COUNT_WEIGHTS if is_free_spin else FEAT.LURE_BASE_COUNT_WEIGHTS)
+                for coord in self.rng.random_sample(cells, count):
+                    new_marks[coord] = self._weighted(FEAT.LURE_MULT_WEIGHTS if is_free_spin else FEAT.LURE_BASE_MULT_WEIGHTS)
+                    lure_marks[coord] = min(FEAT.LURE_CELL_CAP, lure_marks.get(coord, 0) + new_marks[coord])
+                emit("LURE_DESCENDS", {
+                    "marks": [{"coord": list(k), "multiplier": lure_marks[k]} for k in new_marks],
+                    "kept": [{"coord": list(k), "multiplier": v} for k, v in lure_marks.items() if k not in new_marks],
+                })
+            swallowed = [c for c in lure_marks if c in maw_cells] if maw else []      # every spin: kept lights too
+            if swallowed:                                # a light under the creature is eaten: it keeps the value
+                added = sum(lure_marks.pop(c) for c in swallowed)
+                maw["bonus"] = maw.get("bonus", 0) + added
+                maw["mult"] = min(FEAT.FEEDING_MULT_CAP, maw["mult"] + added)
+                emit("MAW_EATS_LIGHT", {"coords": [list(c) for c in swallowed], "added": added, "multiplier": maw["mult"]})
 
             # Cascade Tumble Loop for the current spin
             while True:
@@ -205,7 +327,9 @@ class SlotStateMachine:
                 # Multiplier configuration:
                 # Level 5 (Ultra Mode): 2x base multiplier across 6x5 grid (plus Vents & Roaming Wild).
                 # Level 0-4: 1x base multiplier (Hydrothermal Vents active at Level 3+).
-                if self.gauge.current_level == DepthLevel.LEVEL_5_CORE or is_ultra:
+                if maw is not None and FEAT.FEEDING_CORE_BASE_MULT:
+                    active_mult = FEAT.FEEDING_CORE_BASE_MULT      # while it feeds, the Core's multiplier is the creature's own
+                elif self.gauge.current_level == DepthLevel.LEVEL_5_CORE or is_ultra:
                     active_mult = 2
                 else:
                     active_mult = 1
@@ -220,10 +344,28 @@ class SlotStateMachine:
                     base_bet=base_bet,
                     column_multipliers=active_vents,
                     global_multiplier=active_mult,
+                    one_per_reel=(maw_cells - scar_cells) if (maw and not maw_surfacing) else None,
                 )
 
                 if summary.wins:
-                    total_payout += summary.total_payout
+                    lure_hits = [c for c in lure_marks if c in set(map(tuple, summary.all_winning_coords))] if lure_marks else []
+                    lure_mult = sum(lure_marks[c] for c in lure_hits) if lure_hits else 1
+                    # E. a way that runs through the creature is paid at its multiplier instead of the Core's (once per way)
+                    maw_mult = 1
+                    maw_body = (maw_cells - scar_cells) if maw else set()      # scars pay as plain wilds
+                    base_step = summary.total_payout
+                    if maw and maw_cells:
+                        base_step = 0.0
+                        for w in summary.wins:
+                            if maw["mult"] > active_mult and any(tuple(c) in maw_body for c in w.winning_coordinates):
+                                base_step += w.total_payout * maw["mult"] / active_mult
+                                maw_mult = maw["mult"]
+                            else:
+                                base_step += w.total_payout
+                    step_payout = base_step * lure_mult
+                    for c in lure_hits:                      # a light is spent by the win that uses it
+                        del lure_marks[c]
+                    total_payout += step_payout
                     tumble_step += 1
 
                     # Check Max Win Cap
@@ -249,7 +391,10 @@ class SlotStateMachine:
                             }
                             for w in summary.wins
                         ],
-                        "step_payout": summary.total_payout,
+                        "step_payout": step_payout,
+                        "lure_multiplier": lure_mult,
+                        "maw_multiplier": maw_mult,
+                        "lure_hits": [list(c) for c in lure_hits],
                         "cumulative_payout": total_payout,
                         "points_earned": summary.total_pressure_points,
                         "accumulated_points": self.gauge.accumulated_points,
@@ -296,6 +441,12 @@ class SlotStateMachine:
                         self.gauge.current_level,
                         is_bonus=is_bonus_phase
                     )
+                    # the creature does not fall: the cells it has not used yet hold their place through the tumble. A cell
+                    # that paid is spent for this spin (a block that paid on every tumble never stopped: 98.8% of Ultra
+                    # rounds reached the 15,000x cap in the first measurement).
+                    maw_cells -= set(map(tuple, summary.all_winning_coords))
+                    for (mr, mc) in maw_cells:
+                        grid.set_symbol(mr, mc, SymbolType.WILD_MAW)
                     emit("CASCADE_DROP", {
                         "removed_coords": cascade_event.removed_coords,
                         "shifted_cells": cascade_event.shifted_cells,
