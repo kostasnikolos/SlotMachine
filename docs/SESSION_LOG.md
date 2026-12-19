@@ -28,6 +28,8 @@ Read this first on any PC. Newest entry on top. Each entry: date, branch, what c
 
 - **Late: motion and the math closed.** The creature now lunges up onto its cells and sinks away between spins, works its jaw, sways, drifts inside its edge and snaps shut on a win (owner: "it moves like a picture, it looks fake"). The Lure's deep chances apply to bought bonuses only; base-game free spins have their own chance. Base 95.98 on 12M rounds; gate PASS; pinned. The eye-and-wild strike is untouched (base 2.9% of rounds once below 500 m, xBet and Standard every round); only the Ultra replaced it with the Feeding.
 
+- **Last: the help shows only the eye** (owner: the serpent biting the wilds looked fake). `strikeSeq` keeps the eye open behind the reels through the bite and closes it as the wilds surface; no lunge painting, no jaws, the 3D body hidden. `?worm=1` restores the old strike. Owner after a restart of the server on the final engine: "it plays like a joy".
+
 **Not done**
 - (superseded above) The clip is not in the game. Playing it needs a video (or frame-sheet) layer in `hero.js` and a decision on which moment it belongs to (bonus intro, level-up, 500x).
 - The look is a real-time-style 3D render, not the painted hero-shot look; nobody has judged it against the art bible gates.

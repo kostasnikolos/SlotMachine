@@ -30,6 +30,8 @@ are collected: "I like that a lot"), *Mental*, *Das xBoot*, *Blood & Shadow 2*, 
 
 ## Rejected (do not bring back)
 
+- 2026-12-19 (late) In the help (the strike that gives wilds), the lunging serpent and the jaws biting the cells: "a
+  bit fake, keep only the eye". The eye stays open behind the reels through the bite; `?worm=1` shows the old version.
 - 2026-12-19 (later) The wilds showing on the new grid BEFORE the creature arrives on them: "wrong, they must be in
   sync". The animal must be there when its wilds are.
 - 2026-12-19 (later) The Feeding v1 (a block whose multiplier only ticks up every spin): "it looks a bit like Wild
