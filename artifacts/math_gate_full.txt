@@ -1,5 +1,5 @@
 ============================================================================================================================
-THE DESCENT MATH GATE  profile=default  target=96.05% of mode cost  tolerance=+/-2.0 pts  sediment<=5%  FULL run, 252.8s
+THE DESCENT MATH GATE  profile=default  target=96.05% of mode cost  tolerance=+/-2.0 pts  sediment<=5%  FULL run, 282.3s
 ============================================================================================================================
 mode                    cost   rounds    RTP%  delta +/-SE   hit%   maxWin caps  sed%  levels reached %                        status
 ----------------------------------------------------------------------------------------------------------------------------
