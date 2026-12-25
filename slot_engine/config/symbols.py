@@ -80,7 +80,7 @@ SYMBOL_CATEGORIES: Dict[SymbolType, SymbolCategory] = {
 #
 # Calibration (docs/math_calibration.md): the shape below is a 1 : 0.6 : 0.4 : 0.3 : 0.16 : 0.12 pyramid
 # (Leviathan 5-of-a-kind = 0.135x per way) scaled so that an 8-spin Ultra round returns ~336x bet.
-# Values look small because ways multiply: a 5x5 screen offers up to 3,125 ways and a 6x5 screen 7,776,
+# Values look small because ways multiply: a 5x5 screen offers up to 3,125 ways and a 6x5 screen 15,625,
 # and the 2x2 Maelstrom / Leviathan wild multipliers and Hydrothermal Vents compound per column.
 # Low runes pay from 4 reels only (3-of-a-kind = 0.0): this is what keeps the base hit rate below 50%
 # on a 5-row ways grid; a 3-reel low pay pushes it above 75%.
@@ -134,9 +134,9 @@ DEPTH_LEVEL_THRESHOLDS: Dict[DepthLevel, int] = {
     DepthLevel.LEVEL_0_SUNLIGHT: 0,
     DepthLevel.LEVEL_1_TWILIGHT: 6,
     DepthLevel.LEVEL_2_MIDNIGHT: 13,
-    DepthLevel.LEVEL_3_ABYSS: 32,      # Unlocks Abyssal Descent (Standard Bonus Milestone)
-    DepthLevel.LEVEL_4_HADAL: 126,
-    DepthLevel.LEVEL_5_CORE: 285,      # Unlocks Leviathan Awakening (Ultra Bonus Milestone)
+    DepthLevel.LEVEL_3_ABYSS: 26,      # Unlocks Abyssal Descent (Standard Bonus Milestone)
+    DepthLevel.LEVEL_4_HADAL: 52,      # 126 until 2026-12-25: with fewer, stronger wins nobody reached it
+    DepthLevel.LEVEL_5_CORE: 100,      # Unlocks Leviathan Awakening (Ultra Bonus Milestone)
 }
 
 
@@ -208,6 +208,6 @@ DEPTH_METADATA: Dict[DepthLevel, Dict[str, Any]] = {
         "spins_awarded_natural": 4,
         "spins_awarded_buy": 8,
         "audio_cue": "LEVIATHAN_ROAR_SHATTER",
-        "description": "ULTRA BONUS: Viewport breaks! 6x5 grid (7,776 ways), 100% low runes purged, 2x multiplier doubling, Persistent Sticky Roaming Leviathan Wild."
+        "description": "ULTRA BONUS: Viewport breaks! 6x5 grid (15,625 ways), 100% low runes purged, 2x multiplier doubling, Persistent Sticky Roaming Leviathan Wild."
     },
 }

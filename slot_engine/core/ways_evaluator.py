@@ -1,4 +1,4 @@
-"""243-Ways (and 7,776-Ways) Left-to-Right Evaluation Engine with Multi-Way Multipliers."""
+"""3,125-Ways (and 15,625-Ways) Left-to-Right Evaluation Engine with Multi-Way Multipliers."""
 
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Set, Tuple
@@ -43,6 +43,8 @@ class WaysEvaluator:
         column_multipliers: Optional[Dict[int, int]] = None,
         global_multiplier: int = 1,
         one_per_reel: Optional[Set[CellCoordinate]] = None,
+        min_reels: int = 3,
+        pay_scale: float = 1.0,
     ) -> EvaluationSummary:
         """Evaluates the grid for all winning ways.
         
@@ -51,6 +53,8 @@ class WaysEvaluator:
             base_bet: The player's base bet amount.
             column_multipliers: Optional dict mapping column index -> Hydrothermal Vent multiplier.
             global_multiplier: Multiplier accumulated during bonus cascades.
+            min_reels: Consecutive reels a way must cross to pay at this depth.
+            pay_scale: What every pay is multiplied by at this depth.
             one_per_reel: Cells of one large wild (the Leviathan at the Core). However many of them stand on a reel,
                 they count as ONE position on that reel: the creature is one wild, not a stack of nine. All of
                 them are still reported as winning cells, so the whole reel of it is spent by the win.
@@ -85,13 +89,13 @@ class WaysEvaluator:
                     break
 
             reels_matched = len(matching_cells_per_col)
-            if reels_matched < 3:
-                continue  # Minimum 3 consecutive reels required for a payout
+            if reels_matched < min_reels:
+                continue  # Minimum consecutive reels required for a payout (more in the deep: features.py G)
 
 
             # Check if this symbol pays for this number of reels
             symbol_payout_table = self.paytable.get(target_symbol, {})
-            base_multiplier = symbol_payout_table.get(reels_matched, 0.0)
+            base_multiplier = symbol_payout_table.get(reels_matched, 0.0) * pay_scale
             if base_multiplier <= 0.0:
                 continue
                 

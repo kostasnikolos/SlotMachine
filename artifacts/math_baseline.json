@@ -13,28 +13,28 @@
   ],
   "modes": {
     "NONE": {
-      "rtp": 96.821,
-      "hit_frequency": 28.297,
-      "max_win_x_cost": 4986.17
+      "rtp": 93.984,
+      "hit_frequency": 25.591,
+      "max_win_x_cost": 2118.11
     },
     "XBET_SONAR_2X": {
-      "rtp": 93.738,
-      "hit_frequency": 76.703,
-      "max_win_x_cost": 605.61
+      "rtp": 96.949,
+      "hit_frequency": 75.082,
+      "max_win_x_cost": 875.43
     },
     "STANDARD_BONUS_100X": {
-      "rtp": 97.739,
-      "hit_frequency": 100.0,
-      "max_win_x_cost": 43.27
+      "rtp": 93.407,
+      "hit_frequency": 99.82,
+      "max_win_x_cost": 65.3
     },
     "ULTRA_BONUS_350X": {
-      "rtp": 100.234,
+      "rtp": 96.877,
       "hit_frequency": 100.0,
       "max_win_x_cost": 42.86
     },
     "MYSTERY_BUY_200X": {
-      "rtp": 97.57,
-      "hit_frequency": 100.0,
+      "rtp": 94.58,
+      "hit_frequency": 99.94,
       "max_win_x_cost": 75.0
     }
   }

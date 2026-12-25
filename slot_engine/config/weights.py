@@ -84,7 +84,7 @@ LEVEL_WEIGHT_DISTRIBUTIONS: Dict[DepthLevel, Dict[SymbolType, int]] = {
     },
 
     # Level 3: Abyssal Plains (LOW_Q purged, Maelstrom Wild & Vents active; sediment 2.0%).
-    # Near-flat spread over the 8 surviving paying symbols. Total = 100.
+    # Near-flat spread over the 8 surviving paying symbols. Wild 4 -> 2 on 2026-12-25: fewer dust hits. Total = 98.
     DepthLevel.LEVEL_3_ABYSS: {
         SymbolType.LOW_10: 0,
         SymbolType.LOW_J: 0,
@@ -97,11 +97,11 @@ LEVEL_WEIGHT_DISTRIBUTIONS: Dict[DepthLevel, Dict[SymbolType, int]] = {
         SymbolType.HIGH_ANGLER: 13,
         SymbolType.HIGH_SQUID: 12,
         SymbolType.HIGH_LEVIATHAN: 10,
-        SymbolType.WILD_MAW: 4,
+        SymbolType.WILD_MAW: 2,
         SymbolType.DEAD_SEDIMENT: 2,
     },
 
-    # Level 4: Hadal Trench (LOW_K purged, xSplit tentacles active; sediment 2.0%). Total = 102.
+    # Level 4: Hadal Trench (LOW_K purged, xSplit tentacles active; sediment 2.0%; wild 5 -> 3 on 2026-12-25). Total = 100.
     DepthLevel.LEVEL_4_HADAL: {
         SymbolType.LOW_10: 0,
         SymbolType.LOW_J: 0,
@@ -114,7 +114,7 @@ LEVEL_WEIGHT_DISTRIBUTIONS: Dict[DepthLevel, Dict[SymbolType, int]] = {
         SymbolType.HIGH_ANGLER: 14,
         SymbolType.HIGH_SQUID: 13,
         SymbolType.HIGH_LEVIATHAN: 12,
-        SymbolType.WILD_MAW: 5,
+        SymbolType.WILD_MAW: 3,
         SymbolType.DEAD_SEDIMENT: 2,
     },
 

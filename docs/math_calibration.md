@@ -499,3 +499,20 @@ Final: long reading (12M base / 4.8M xBet, `python scripts/rtp_long.py 2`) **bas
 full gate base 95.45, xBet 94.41, Standard 96.68, Ultra 96.48, Mystery 95.07, PASS; fast gate pinned; tests 14 pass.
 Open: xBet reads about 1.3 low on both measurements (inside the window); the knob is its own (the xBet weights), not the
 Lure.
+
+## Fewer hits, stronger wins (2026-12-25)
+
+Owner: a bought bonus plays endlessly, with many spins and small wins; he suspected the helps, which keep adding wilds. The
+profile confirmed it: 33 winning steps in a Standard round, half of them (and 87% of the return) in chains the help restarted, 74% under
+1% of the price.
+
+Changed: help on 40% of free spins instead of all; one multiplier wild in the Maelstrom instead of four; 4 reels to win at L3
+and L4 and 6 at the Core; table wilds 4 -> 2 (L3) and 5 -> 3 (L4); Hunger +1 spin per level instead of +2, growing at 7 / 22 / 66;
+depth thresholds 32 / 126 / 285 -> 26 / 52 / 100, since fewer hits earn fewer points; crush 0.01x -> 0.12x (pays are x9.4 there);
+`DEPTH_PAY` new. The Undertow also runs in the server engine now (section F).
+
+The base game lost 60 points on the way (20.7% at the first step), because its return came from the same endless chains
+inside its descents. It came back through higher surface pays and descents that are 2.5 times as frequent.
+
+Final full gate: base 95.04, xBet 90.97 (standard error 2.75), Standard 95.72, Ultra 96.37, Mystery 93.73, PASS. Independent
+long reading: 95.10, 96.69, 94.67, 96.06, 96.59 (`RTP_MATH.md`). The fast gate is re-pinned.

@@ -9,7 +9,7 @@ Every number here moves the math: change it, run `python scripts/math_check.py -
 # the symbols imploding instead of a dust win. Measured 2026-11-06 on the calibrated engine: 44% of base rounds pay
 # < 0.1x the stake; at 0.01x the crush voids 19% of rounds, hit frequency 49% -> ~31%, RTP sink < 0.1 pt. 0.015x -> 24%.
 CRUSH_DEPTH_ENABLED: bool = True
-CRUSH_THRESHOLD_X: float = 0.01       # fraction of the round's stake below which a Level-0 return is crushed
+CRUSH_THRESHOLD_X: float = 0.12       # fraction of the round's stake below which a Level-0 return is crushed
 
 # B. Pressure multiplier, bounded by the fiction: the multiplier IS the depth. Inside a descent every win is multiplied by
 # 1 + PRESSURE_PER_LEVEL x (levels descended in this round), capped. A bought bonus starts at its entry level with 1x and
@@ -39,10 +39,10 @@ BITE_RETRIGGER_MAX_PER_ROUND: int = 3
 # It multiplies what the spin already pays, so it is an RTP source in every mode: its share is measured by the gate and
 # taken back out of the paytable (docs/math_calibration.md, "The Lure").
 LURE_ENABLED: bool = True
-LURE_CHANCE_BASE: float = 0.026         # per paid spin: about once in 30
-LURE_CHANCE_FREE: float = 0.130         # per free spin above the Core
+LURE_CHANCE_BASE: float = 0.018         # per paid spin: about once in 55
+LURE_CHANCE_FREE: float = 0.115         # per free spin above the Core
 LURE_CHANCE_CORE: float = 0.100         # per free spin at the Core (six reels dilute it, so it comes more often)
-LURE_CHANCE_BASE_FREE: float = 0.095    # free spins won in the base game (its descents): between the paid and the bought chance
+LURE_CHANCE_BASE_FREE: float = 0.040    # free spins won in the base game (its descents): between the paid and the bought chance
 LURE_KEEP_IN_FREE_SPINS: bool = True     # an unused light stays lit through the rest of a free-spin round
 LURE_CELL_CAP: int = 10                 # a cell lit twice adds up, to this much
 LURE_REELS: int = 3                     # lights land on reels 1..LURE_REELS
@@ -66,10 +66,42 @@ FEEDING_ENABLED: bool = True
 FEEDING_SIZES = [(2, 2), (3, 3), (4, 4)]       # (rows, cols) per level; the level after the last is the surfacing
 FEEDING_LEVEL_MULT = [3, 6, 10]                # the block's multiplier at each level
 FEEDING_SURFACE_MULT: int = 10                 # ...and on the surfacing spin (in practice the round's max-win cap)
-FEEDING_GROW_AT = [7, 24, 80]                 # predators eaten (round total) to reach level 1, level 2 and the surfacing
-FEEDING_GROW_SPINS: int = 2                    # banked per level reached (the surfacing banks exactly one spin: itself)
+FEEDING_GROW_AT = [7, 22, 66]                 # predators eaten (round total) to reach level 1, level 2 and the surfacing
+FEEDING_GROW_SPINS: int = 1                    # banked per level reached (the surfacing banks exactly one spin: itself)
 FEEDING_MULT_STEP: int = 1                     # added per jump on top of the level's multiplier
 FEEDING_MULT_CAP: int = 20
 FEEDING_FIRST_REEL: int = 1                    # 0-based: the block never covers reel 1, so a win still needs a symbol there
 FEEDING_CORE_BASE_MULT: int = 0                # 0 = ways that miss the creature keep the Core's fixed 2x
 FEEDING_FINALE_SCARS: int = 0                  # v1's last-spin scars: off in v2 (the surfacing is the finale)
+
+# F. The Undertow (the help at Level 0, and the second help deeper down): on a dead tumble that the lifeline did not
+# answer, a 1x2 / 2x1 / 2x2 block with no wild sinks and fresh symbols surface (leaning to mids and highs), then the
+# tumble is evaluated again. At most UNDERTOW_MAX_PER_SPIN per spin. Chance per eligible dead tumble: "base" = paid
+# spin at Level 0, "deep" = paid spin at Level 1-4 (after the lifeline), "bonus" = free spins and bought bonuses at
+# Level 1-4, "core" = Level 5. October's values (base .13 / deep .05 / bonus .125) took the base game to 108% and xBet to 103% once it ran in the
+# server engine: it starts descents, and it acted inside their free spins. Recalibrated 2026-12-19 (math_calibration.md).
+from slot_engine.config.symbols import SymbolType as _S  # noqa: E402
+UNDERTOW_ENABLED: bool = True
+UNDERTOW_CHANCE = {"base": 0.08, "deep": 0.04, "bonus": 0.06, "core": 0.0}
+UNDERTOW_MAX_PER_SPIN: int = 1
+UNDERTOW_BLOCKS = {(1, 2): 35, (2, 1): 35, (2, 2): 30}
+UNDERTOW_SYMBOL_WEIGHTS = {
+    _S.LOW_10: 4, _S.LOW_J: 4, _S.LOW_Q: 5, _S.LOW_K: 5, _S.LOW_A: 6, _S.MID_HELMET: 14, _S.MID_COMPASS: 14,
+    _S.HIGH_VIPER: 12, _S.HIGH_ANGLER: 11, _S.HIGH_SQUID: 10, _S.HIGH_LEVIATHAN: 9, _S.WILD_MAW: 2,
+}
+
+# G. The deep pays less often and harder (owner 2026-12-25: a bought bonus "plays endlessly, many spins and small wins:
+# fewer hits, fewer re-triggered respins, stronger wins"). Measured before the change (scripts/round_profile.py): 33 winning
+# steps in a Standard round, 74% of them under 1% of the cost and together 5% of the return. Three rules, all by depth:
+#   DEPTH_MIN_REELS      a way must cross at least this many reels to pay (3 near the surface, more in the deep)
+#   DEPTH_PAY            every pay is multiplied by this at that depth (what the lost small wins paid, and the RTP dial of
+#                        each mode: returns are linear in it, see docs/math_calibration.md)
+#   LIFELINE_CHANCE_FREE chance that the Leviathan's help is armed on a free spin (it was 100%: a routine, not an event);
+#                        reaching a new depth always arms it, and so does a paid spin at depth (xBet)
+DEPTH_MIN_REELS = [3, 3, 3, 4, 4, 6]
+DEPTH_PAY = [9.4, 9.4, 9.4, 4.15, 5.2, 1.9]
+LIFELINE_CHANCE_FREE: float = 0.40
+# xBet starts at Level 1 with this many pressure points (Level 1 itself needs 6): the xBet's own RTP dial.
+XBET_START_POINTS: int = 5
+# Chance that the help is armed on xBet's paid spin.
+LIFELINE_CHANCE_XBET: float = 0.93

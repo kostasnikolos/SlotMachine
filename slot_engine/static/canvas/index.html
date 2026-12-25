@@ -12,6 +12,7 @@
 <script src="cinema.js?v=20261219b"></script>
 <script src="lure.js?v=20261219b"></script>
 <script src="feeding.js?v=20261219e"></script>
+<script src="rules.js?v=20261225a"></script>
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#dc-root{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}</style>
 <script>
 // The artboard is a fixed stage: 1920x1080 in landscape, 1080x1920 in portrait (chosen from the window shape,
@@ -1570,10 +1571,10 @@ class Component extends DCLogic {
       grid: { rows: G.rows, cols: G.cols, grid, multipliers: mult, pearl_tokens: G.pearl_tokens.slice() } };
   }
 
-  // undertow.py + GAME_RULES["undertow_*"] + UNDERTOW_SYMBOL_WEIGHTS (keep in sync with the Python engine)
+  // offline copy of slot_engine/core/undertow.py + config/features.py F (UNDERTOW_*): keep in sync with the Python engine
   undertowDefs() {
     return {
-      chance: { base: 0.13, deep: 0.05, bonus: 0.125, core: 0.25 },
+      chance: { base: 0.08, deep: 0.04, bonus: 0.06, core: 0 },
       maxPerSpin: 1,
       shapes: { '1x2': 35, '2x1': 35, '2x2': 30 },
       weights: { LOW_10: 4, LOW_J: 4, LOW_Q: 5, LOW_K: 5, LOW_A: 6, MID_HELMET: 14, MID_COMPASS: 14,
@@ -6774,7 +6775,7 @@ void levDeform(vec3 p, vec3 n, out vec3 wp, out vec3 wn) {
       buyOpen: s.buyOpen,
       buyCards: [
         buyCard('XBET_SONAR_2X', 'ABYSSAL SONAR', '#3ff5ff', 'rgba(63,245,255,0.18)',
-          'xBet. Every spin starts at Level 1, the Twilight Zone (500 m), with 55 pressure points, the 10s purged and the Lurker armed for dead spins. Costs 2× per spin.'),
+          'xBet. Every spin starts at Level 1, the Twilight Zone (500 m), with the 10s purged. The Lurker answers most dead spins. Costs 2× per spin.'),
         buyCard('STANDARD_BONUS_100X', 'ABYSSAL DESCENT', '#ff9a4d', 'rgba(255,122,26,0.2)',
           'Dive straight to Level 3, the Abyssal Plains (5,000 m). 6 free spins with 10, J and Q purged. Hydrothermal vents erupt under reels 2–4 with compounding multipliers.'),
         buyCard('MYSTERY_BUY_200X', 'MYSTERY TRENCH', '#c084fc', 'rgba(192,132,252,0.2)',

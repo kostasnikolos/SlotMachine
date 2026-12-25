@@ -21,6 +21,7 @@ from slot_engine.config.symbols import (
     DEPTH_LEVEL_THRESHOLDS,
     DEPTH_METADATA,
 )
+from slot_engine.config.game_rules import rules_payload
 from slot_engine.config.rtp_profiles import get_active_rtp_profile
 from slot_engine.core.state_machine import SlotStateMachine
 from slot_engine.core.rng import SlotRNG
@@ -164,6 +165,7 @@ async def get_health():
 @app.get("/api/slot/paytable")
 async def get_paytable():
     return {
+        "rules": rules_payload(),
         "paytable": {
             sym.value: payouts
             for sym, payouts in SYMBOL_PAYTABLE.items()
@@ -183,7 +185,7 @@ async def get_paytable():
         "feature_buys": {
             FeatureBuyType.XBET_SONAR_2X.value: {"cost_mult": 2.0, "name": "Abyssal Sonar xBet", "desc": "Start directly at Level 1 (Twilight Zone, 500m) with 10s purged!"},
             FeatureBuyType.STANDARD_BONUS_100X.value: {"cost_mult": 100.0, "name": "Abyssal Descent (Standard)", "desc": "Level 3 Abyss (5,000m), 6 Free Spins, Hydrothermal Vents active!"},
-            FeatureBuyType.ULTRA_BONUS_350X.value: {"cost_mult": 350.0, "name": "Leviathan Awakening (Ultra)", "desc": "Level 5 Core (11,000m), 6x5 Grid (7,776 ways), 8 Spins, 2x Doubled Multiplier, 100% Lows purged!"},
+            FeatureBuyType.ULTRA_BONUS_350X.value: {"cost_mult": 350.0, "name": "Leviathan Awakening (Ultra)", "desc": "Level 5 Core (11,000m), 6x5 Grid (15,625 ways), 8 Spins, 2x Doubled Multiplier, 100% Lows purged!"},
             FeatureBuyType.MYSTERY_BUY_200X.value: {"cost_mult": 200.0, "name": "Mystery Trench Abyss", "desc": "60% chance Standard Bonus / 40% chance Ultra Bonus!"},
         }
     }

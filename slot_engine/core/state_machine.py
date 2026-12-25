@@ -20,6 +20,7 @@ from slot_engine.core.ways_evaluator import WaysEvaluator, EvaluationSummary
 from slot_engine.core.creature import LeviathansMaw
 from slot_engine.core.vents import HydrothermalVents
 from slot_engine.core.progression import DepthGauge
+from slot_engine.core.undertow import Undertow
 
 
 @dataclass
@@ -51,6 +52,7 @@ class SlotStateMachine:
         self.evaluator = WaysEvaluator()
         self.vents = HydrothermalVents()
         self.creature = LeviathansMaw()
+        self.undertow = Undertow()
         self.gauge = DepthGauge()
 
     def _maw_jump(self, grid: GridMatrix, maw: Dict[str, Any]) -> Dict[str, Any]:
@@ -164,7 +166,7 @@ class SlotStateMachine:
             emit("GRID_EXPANSION_6X5", {
                 "new_rows": 5,
                 "new_cols": 6,
-                "new_ways": 7776,
+                "new_ways": 15625,
                 "doubled_multiplier": 2,
             })
         elif feature_buy == FeatureBuyType.MYSTERY_BUY_200X:
@@ -183,11 +185,11 @@ class SlotStateMachine:
                 emit("GRID_EXPANSION_6X5", {
                     "new_rows": 5,
                     "new_cols": 6,
-                    "new_ways": 7776,
+                    "new_ways": 15625,
                     "doubled_multiplier": 2,
                 })
             else:
-                # 65% chance Standard Bonus
+                # 60% chance Standard Bonus
                 is_bonus = True
                 self.gauge.starting_level = DepthLevel.LEVEL_3_ABYSS
                 self.gauge.current_level = DepthLevel.LEVEL_3_ABYSS
@@ -220,10 +222,13 @@ class SlotStateMachine:
             # Active spin multiplier: base 1x, or 2x in Ultra Mode
             current_spin_base_mult = 2 if (is_ultra or self.gauge.current_level == DepthLevel.LEVEL_5_CORE) else 1
             tumble_step = 0
+            undertows_this_spin = 0
 
             # Re-arm the Leviathan creature assistance for every spin at depth!
+            # On a free spin it is an event, not a routine (features.py G); a paid spin at depth is xBet's.
             if self.gauge.current_level > DepthLevel.LEVEL_0_SUNLIGHT:
-                self.gauge.pending_lifeline = True
+                self.gauge.pending_lifeline = self.rng.random_float() < (
+                    FEAT.LIFELINE_CHANCE_FREE if is_free_spin else FEAT.LIFELINE_CHANCE_XBET)
 
             current_meta = DEPTH_METADATA[self.gauge.current_level]
             emit("SPIN_STARTED", {
@@ -233,6 +238,7 @@ class SlotStateMachine:
                 "depth_name": current_meta["name"],
                 "depth_meters": current_meta["depth_meters"],
                 "spin_multiplier": current_spin_base_mult,
+                "lifeline_armed": self.gauge.pending_lifeline,
                 "accumulated_points": self.gauge.accumulated_points,
                 "purged_symbols": [s.value for s in current_meta.get("purged_symbols", [])],
                 "lure_kept": ([{"coord": list(k), "multiplier": v} for k, v in lure_marks.items()]
@@ -247,7 +253,7 @@ class SlotStateMachine:
                 emit("GRID_EXPANSION_6X5", {
                     "new_rows": 5,
                     "new_cols": 6,
-                    "new_ways": 7776,
+                    "new_ways": 15625,
                     "doubled_multiplier": 2,
                 })
 
@@ -339,11 +345,14 @@ class SlotStateMachine:
                     pressure_mult = min(FEAT.PRESSURE_CAP, 1.0 + FEAT.PRESSURE_PER_LEVEL * levels_gained)
                     active_mult = max(active_mult, pressure_mult)      # the Core's fixed 2x and the pressure do not stack
 
+                pay_level = self.gauge.current_level.value
                 summary: EvaluationSummary = self.evaluator.evaluate(
                     grid=grid,
                     base_bet=base_bet,
                     column_multipliers=active_vents,
                     global_multiplier=active_mult,
+                    min_reels=FEAT.DEPTH_MIN_REELS[pay_level],
+                    pay_scale=FEAT.DEPTH_PAY[pay_level],
                     one_per_reel=(maw_cells - scar_cells) if (maw and not maw_surfacing) else None,
                 )
 
@@ -392,6 +401,8 @@ class SlotStateMachine:
                             for w in summary.wins
                         ],
                         "step_payout": step_payout,
+                        "pay_level": pay_level,
+                        "depth_pay": FEAT.DEPTH_PAY[pay_level],
                         "lure_multiplier": lure_mult,
                         "maw_multiplier": maw_mult,
                         "lure_hits": [list(c) for c in lure_hits],
@@ -478,6 +489,16 @@ class SlotStateMachine:
                                 "grid": grid.to_dict(),
                             })
                             # Re-ignite cascade tumble loop!
+                            continue
+
+                    # F. the Undertow: only when the lifeline did not answer this dead tumble (Level 0, or spent),
+                    # never while the Leviathan itself is on the board (the Feeding), at most once per spin
+                    if (FEAT.UNDERTOW_ENABLED and not maw and undertows_this_spin < FEAT.UNDERTOW_MAX_PER_SPIN
+                            and self.undertow.roll(self.rng, self.gauge.current_level, bonus_phase=(is_bonus or is_free_spin))):
+                        undertow_ev = self.undertow.strike(grid, self.gauge.current_level, self.rng)
+                        if undertow_ev:
+                            undertows_this_spin += 1
+                            emit("UNDERTOW", undertow_ev.to_dict(grid))
                             continue
 
                     # No more actions for this spin step

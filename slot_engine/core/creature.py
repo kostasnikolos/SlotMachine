@@ -171,11 +171,14 @@ class LeviathansMaw:
         transmuted: List[Dict[str, Any]] = []
 
         # Engulf all 4 cells in the 2x2 footprint into Wild Multipliers
+        carrier = (rng.random_int(0, 1), rng.random_int(0, 1))
         for dr in range(2):
             for dc in range(2):
                 cell_r, cell_c = r + dr, c + dc
                 old_sym = grid.get_symbol(cell_r, cell_c)
-                multiplier = rng.sample_vent_multiplier() # 2x, 3x, or 5x
+                # one of the four wilds carries the multiplier (x2/x3/x5). All four carried one until 2026-12-25, and
+                # they compounded across the two reels: chains the help started carried about 90% of the Standard bonus
+                multiplier = rng.sample_vent_multiplier() if (dr, dc) == carrier else 1
                 grid.set_symbol(cell_r, cell_c, SymbolType.WILD_MAW)
                 grid.set_multiplier(cell_r, cell_c, multiplier)
                 transmuted.append({

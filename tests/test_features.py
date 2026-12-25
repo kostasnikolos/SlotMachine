@@ -74,3 +74,60 @@ def test_feeding_levels_up_and_never_loses_what_it_earned():
         assert jumps[0]["multiplier"] == FEAT.FEEDING_LEVEL_MULT[0]
         reached[jumps[-1]["next_level"]] += 1
     assert reached[1] + reached[2] + reached[3] > 380             # nearly every round levels up at least once
+
+
+def test_undertow_answers_dead_tumbles_once_per_spin_and_never_drags_wilds():
+    """The Undertow (features.py F), back in the server engine: a 1x2 / 2x1 / 2x2 block with no wild is swapped for
+    fresh symbols, at most once per spin, never while the Leviathan is on the board (the Feeding)."""
+    seen = 0
+    for mode, n in ((FeatureBuyType.NONE, 3000), (FeatureBuyType.STANDARD_BONUS_100X, 100), (FeatureBuyType.ULTRA_BONUS_350X, 60)):
+        for _, ev in _rounds(mode, n, 13):
+            grid, per_spin = None, 0
+            for e in ev:
+                t, d = e["event_type"], e["data"]
+                if t == "SPIN_STARTED":
+                    per_spin = 0
+                if t in ("GRID_DROP", "CASCADE_DROP", "CREATURE_LIFELINE_STRIKE", "MAW_JUMP"):
+                    g = d.get("grid") if t != "GRID_DROP" else d
+                    if g:
+                        grid = g["grid"]
+                if t == "UNDERTOW":
+                    assert mode != FeatureBuyType.ULTRA_BONUS_350X
+                    seen += 1; per_spin += 1
+                    assert per_spin <= FEAT.UNDERTOW_MAX_PER_SPIN
+                    h, w = d["block"]["size"]
+                    assert (h, w) in FEAT.UNDERTOW_BLOCKS and len(d["swapped"]) == h * w
+                    for sw in d["swapped"]:
+                        r, c = sw["coord"]
+                        assert sw["old_symbol"] != "WILD_MAW" and sw["new_symbol"] != sw["old_symbol"]
+                        assert d["grid"]["grid"][r][c] == sw["new_symbol"]
+                        if grid:
+                            assert grid[r][c] == sw["old_symbol"]
+                    grid = d["grid"]["grid"]
+    assert seen > 100
+
+
+def test_the_deep_needs_more_reels_and_pays_its_own_scale():
+    """features.py G: no win crosses fewer reels than its depth asks for, every pay carries the depth's scale, and the help is
+    armed on every new depth but only on some of the other free spins."""
+    from slot_engine.config.symbols import SYMBOL_PAYTABLE, SymbolType
+    armed = spins = 0
+    for mode, n in ((FeatureBuyType.NONE, 3000), (FeatureBuyType.STANDARD_BONUS_100X, 200), (FeatureBuyType.ULTRA_BONUS_350X, 60)):
+        for _, ev in _rounds(mode, n, 31):
+            for e in ev:
+                d = e["data"]
+                if e["event_type"] == "SPIN_STARTED" and mode == FeatureBuyType.STANDARD_BONUS_100X:
+                    spins += 1
+                    armed += d["lifeline_armed"]
+                if e["event_type"] == "WIN_EVALUATION":
+                    assert d["depth_pay"] == FEAT.DEPTH_PAY[d["pay_level"]]
+                    for w in d["wins"]:
+                        assert w["reels"] >= FEAT.DEPTH_MIN_REELS[d["pay_level"]]
+    assert 0.3 < armed / spins < 0.5
+
+
+def test_the_rules_panel_reads_the_live_config():
+    from slot_engine.config.game_rules import rules_payload
+    r = rules_payload()
+    assert [lv["pay"] for lv in r["levels"]] == FEAT.DEPTH_PAY
+    assert r["feeding"]["at"] == FEAT.FEEDING_GROW_AT and r["target_rtp"] == 96.05

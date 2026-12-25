@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from typing import List, Optional
+from slot_engine.config import features as FEAT
 from slot_engine.config.symbols import DepthLevel, DEPTH_LEVEL_THRESHOLDS, DEPTH_METADATA
 
 
@@ -31,13 +32,13 @@ class DepthGauge:
     def reset_for_new_spin(self, xbet_active: bool = False) -> None:
         """Reset the gauge for a new paid game round.
         
-        If xBet ('Abyssal Sonar') is active, the round begins at Level 1 with 15 pts and +2 spins.
+        If xBet ('Abyssal Sonar') is active, the round begins at Level 1 with XBET_START_POINTS (features.py G).
         """
         if xbet_active:
             self.starting_level = DepthLevel.LEVEL_1_TWILIGHT
             self.current_level = DepthLevel.LEVEL_1_TWILIGHT
             self.highest_level = DepthLevel.LEVEL_1_TWILIGHT
-            self.accumulated_points = DEPTH_LEVEL_THRESHOLDS[DepthLevel.LEVEL_1_TWILIGHT]
+            self.accumulated_points = FEAT.XBET_START_POINTS
             self.spins_banked = 0
             self.pending_lifeline = True
         else:

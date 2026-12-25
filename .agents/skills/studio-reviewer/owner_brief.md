@@ -36,6 +36,8 @@ are collected: "I like that a lot"), *Mental*, *Das xBoot*, *Blood & Shadow 2*, 
   sync". The animal must be there when its wilds are.
 - 2026-12-19 (later) The Feeding v1 (a block whose multiplier only ticks up every spin): "it looks a bit like Wild
   Potato / King Potato". It must level up and win things (spins, size), with a dream at the top.
+- 2026-12-25 A bought bonus that **plays endlessly, with many spins and small wins**. He wants fewer hits, fewer re-triggered
+  respins and stronger wins; the helps must not bring wilds all the time.
 - 2026-12-19 The **Ultra (super) bonus as it is**: "a bit boring... not just 4 wilds on every hit... the same on every
   line. It has to scale. The adrenaline has to rise gradually."
 - 2026-12-19 **Bubble sounds**: "the sounds are not scary, we definitely don't want bubbles." Scary = chain dragging and

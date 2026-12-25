@@ -4,6 +4,15 @@ Read this first on any PC. Newest entry on top. Each entry: date, branch, what c
 
 ---
 
+## 2026-12-25 — `visual/blender-cinematics` — fewer hits and stronger wins, game rules panel, RTP mathematics
+
+- The Undertow runs in the server engine (`core/undertow.py`); before, only the page's offline simulator had it.
+- Bonuses rebalanced on the owner's note (endless, small wins): about 10 winning steps a round instead of 33 to 36. All five modes
+  recalibrated and re-pinned (`docs/math_calibration.md`, last section).
+- The (i) button did nothing; it now opens the game rules (`canvas/rules.js`), which read every number from the engine.
+- New: `docs/RTP_MATH.md`, `scripts/round_profile.py`, `pay_solver.py`, `rtp_sections.py`, `publish_rtp.py`.
+- Open: the offline simulator still runs older maths; the rules are in English only; portrait and iOS not checked.
+
 ## 2026-12-19 — `visual/blender-cinematics` (from `visual/ai-studio-pipeline`) — Blender + MCP on the Mac, first pre-rendered clip
 
 **Done**

@@ -1,0 +1,32 @@
+{
+  "NONE": {
+    "rtp": 95.1,
+    "se": 0.95,
+    "hit": 25.6,
+    "rounds": 6000000
+  },
+  "XBET_SONAR_2X": {
+    "rtp": 96.69,
+    "se": 1.11,
+    "hit": 75.0,
+    "rounds": 1440000
+  },
+  "STANDARD_BONUS_100X": {
+    "rtp": 94.67,
+    "se": 0.77,
+    "hit": 99.9,
+    "rounds": 56000
+  },
+  "ULTRA_BONUS_350X": {
+    "rtp": 96.06,
+    "se": 0.87,
+    "hit": 100.0,
+    "rounds": 40000
+  },
+  "MYSTERY_BUY_200X": {
+    "rtp": 96.59,
+    "se": 0.93,
+    "hit": 99.9,
+    "rounds": 48000
+  }
+}
